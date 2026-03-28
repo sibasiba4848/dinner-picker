@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>夕飯ランダム決定</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #ff9a56 0%, #ff6b6b 50%, #ee5a24 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+    }
+
+    .container {
+      background: white;
+      border-radius: 24px;
+      padding: 48px 40px;
+      max-width: 480px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      color: #666;
+      font-weight: 400;
+      margin-bottom: 8px;
+      letter-spacing: 0.05em;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: #aaa;
+      margin-bottom: 40px;
+    }
+
+    .result-box {
+      background: #fff8f0;
+      border: 2px dashed #ffcc99;
+      border-radius: 16px;
+      padding: 32px 24px;
+      margin-bottom: 32px;
+      min-height: 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .result-box.animating {
+      background: #fff0e0;
+      border-color: #ff9a56;
+    }
+
+    .meal-emoji {
+      font-size: 3rem;
+      margin-bottom: 12px;
+      display: block;
+      transition: transform 0.1s ease;
+    }
+
+    .meal-name {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #333;
+      letter-spacing: 0.05em;
+    }
+
+    .meal-category {
+      font-size: 0.8rem;
+      color: #ff6b6b;
+      background: #fff0f0;
+      border-radius: 20px;
+      padding: 3px 12px;
+      margin-top: 10px;
+      display: inline-block;
+      font-weight: 600;
+    }
+
+    .placeholder {
+      color: #ccc;
+      font-size: 1rem;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #ff9a56, #ff6b6b);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 16px 48px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(255, 107, 107, 0.5);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+    }
+
+    .btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .history {
+      margin-top: 28px;
+      text-align: left;
+    }
+
+    .history-title {
+      font-size: 0.8rem;
+      color: #aaa;
+      margin-bottom: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: #f5f5f5;
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 0.82rem;
+      color: #777;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>今日の夕飯、何にする？</h1>
+    <p class="subtitle">ボタンを押してランダム決定！</p>
+
+    <div class="result-box" id="resultBox">
+      <span class="placeholder">ここに献立が表示されます</span>
+    </div>
+
+    <button class="btn" id="pickBtn" onclick="pickMeal()">ランダムで決める！</button>
+
+    <div class="history" id="historySection" style="display:none">
+      <div class="history-title">今日の候補履歴</div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const meals = [
+      { name: "カレーライス", emoji: "🍛", category: "和洋" },
+      { name: "肉じゃが", emoji: "🥘", category: "和食" },
+      { name: "唐揚げ", emoji: "🍗", category: "和食" },
+      { name: "ハンバーグ", emoji: "🍔", category: "洋食" },
+      { name: "餃子", emoji: "🥟", category: "中華" },
+      { name: "麻婆豆腐", emoji: "🌶️", category: "中華" },
+      { name: "オムライス", emoji: "🍳", category: "洋食" },
+      { name: "豚の生姜焼き", emoji: "🥩", category: "和食" },
+      { name: "焼き魚", emoji: "🐟", category: "和食" },
+      { name: "チャーハン", emoji: "🍚", category: "中華" },
+      { name: "パスタ", emoji: "🍝", category: "洋食" },
+      { name: "鍋料理", emoji: "🫕", category: "和食" },
+      { name: "天ぷら", emoji: "🍤", category: "和食" },
+      { name: "豚汁定食", emoji: "🍜", category: "和食" },
+      { name: "シチュー", emoji: "🫕", category: "洋食" },
+      { name: "お好み焼き", emoji: "🥞", category: "和食" },
+      { name: "ピザ", emoji: "🍕", category: "洋食" },
+      { name: "すき焼き", emoji: "🥩", category: "和食" },
+      { name: "エビチリ", emoji: "🦐", category: "中華" },
+      { name: "サバの味噌煮", emoji: "🐠", category: "和食" },
+      { name: "から揚げ定食", emoji: "🍗", category: "和食" },
+      { name: "ビーフシチュー", emoji: "🥩", category: "洋食" },
+      { name: "冷やし中華", emoji: "🍜", category: "中華" },
+      { name: "焼きそば", emoji: "🍜", category: "和食" },
+      { name: "タコライス", emoji: "🌮", category: "エスニック" },
+    ];
+
+    let history = [];
+    let animInterval = null;
+
+    function pickMeal() {
+      const btn = document.getElementById('pickBtn');
+      const box = document.getElementById('resultBox');
+      btn.disabled = true;
+      box.classList.add('animating');
+
+      let count = 0;
+      const total = 18;
+
+      if (animInterval) clearInterval(animInterval);
+
+      animInterval = setInterval(() => {
+        const random = meals[Math.floor(Math.random() * meals.length)];
+        box.innerHTML = `
+          <span class="meal-emoji">${random.emoji}</span>
+          <div class="meal-name">${random.name}</div>
+          <span class="meal-category">${random.category}</span>
+        `;
+        count++;
+
+        if (count >= total) {
+          clearInterval(animInterval);
+          const final = meals[Math.floor(Math.random() * meals.length)];
+          box.innerHTML = `
+            <span class="meal-emoji">${final.emoji}</span>
+            <div class="meal-name">${final.name}</div>
+            <span class="meal-category">${final.category}</span>
+          `;
+          box.classList.remove('animating');
+          btn.disabled = false;
+
+          addHistory(final.name);
+        }
+      }, 80);
+    }
+
+    function addHistory(name) {
+      if (!history.includes(name)) {
+        history.unshift(name);
+        if (history.length > 6) history.pop();
+      }
+
+      const section = document.getElementById('historySection');
+      const list = document.getElementById('historyList');
+      section.style.display = 'block';
+      list.innerHTML = history.map(h => `<span class="history-item">${h}</span>`).join('');
+    }
+  </script>
+</body>
+</html>
